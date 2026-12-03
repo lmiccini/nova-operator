@@ -303,7 +303,7 @@ func (r *CyborgConductorReconciler) generateServiceConfig(
 
 	templateParameters := map[string]any{
 		"DatabaseConnection": databaseConnection,
-		"TransportURL":       string(subSecret.Data[TransportURLSelector]),
+		"TransportURL":       string(subSecret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 	}
 
 	if quorumQueues, ok := subSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]; ok && string(quorumQueues) == "true" {

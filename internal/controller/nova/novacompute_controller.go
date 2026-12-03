@@ -46,6 +46,7 @@ import (
 	"github.com/openstack-k8s-operators/lib-common/modules/common/tls"
 	util "github.com/openstack-k8s-operators/lib-common/modules/common/util"
 
+	rabbitmqv1 "github.com/openstack-k8s-operators/infra-operator/apis/rabbitmq/v1beta1"
 	novav1 "github.com/openstack-k8s-operators/nova-operator/api/nova/v1beta1"
 	internalcommon "github.com/openstack-k8s-operators/nova-operator/internal/common"
 	novacompute "github.com/openstack-k8s-operators/nova-operator/internal/nova/compute"
@@ -179,7 +180,7 @@ func (r *NovaComputeReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	requiredSecretFields := []string{
 		ServicePasswordSelector,
-		TransportURLSelector,
+		rabbitmqv1.TransportURLSecretTransportURLKey,
 		NotificationTransportURLSelector,
 	}
 
@@ -367,7 +368,7 @@ func (r *NovaComputeReconciler) generateConfigs(
 		"openstack_region_name":              instance.Spec.Region,
 		"default_project_domain":             "Default", // fixme
 		"default_user_domain":                "Default", // fixme
-		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"transport_url":                      string(secret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
 		"compute_driver":                     instance.Spec.ComputeDriver,
 		"vnc_enabled":                        instance.Spec.NoVNCProxyURL != nil,

@@ -37,6 +37,7 @@ import (
 
 	"github.com/go-logr/logr"
 	memcachedv1 "github.com/openstack-k8s-operators/infra-operator/apis/memcached/v1beta1"
+	rabbitmqv1 "github.com/openstack-k8s-operators/infra-operator/apis/rabbitmq/v1beta1"
 	topologyv1 "github.com/openstack-k8s-operators/infra-operator/apis/topology/v1beta1"
 	keystonev1 "github.com/openstack-k8s-operators/keystone-operator/api/v1beta1"
 	common "github.com/openstack-k8s-operators/lib-common/modules/common"
@@ -200,7 +201,7 @@ func (r *NovaConductorReconciler) Reconcile(ctx context.Context, req ctrl.Reques
 
 	requiredSecretFields := []string{
 		ServicePasswordSelector,
-		TransportURLSelector,
+		rabbitmqv1.TransportURLSecretTransportURLKey,
 		NotificationTransportURLSelector,
 	}
 
@@ -464,7 +465,7 @@ func (r *NovaConductorReconciler) generateConfigs(
 		"openstack_region_name":              instance.Spec.Region,
 		"default_project_domain":             "Default", // fixme
 		"default_user_domain":                "Default", // fixme
-		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"transport_url":                      string(secret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
 		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),
 		"MemcachedServersWithInet":           memcachedInstance.GetMemcachedServerListWithInetString(),

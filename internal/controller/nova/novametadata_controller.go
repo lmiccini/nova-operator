@@ -37,6 +37,7 @@ import (
 
 	"github.com/go-logr/logr"
 	memcachedv1 "github.com/openstack-k8s-operators/infra-operator/apis/memcached/v1beta1"
+	rabbitmqv1 "github.com/openstack-k8s-operators/infra-operator/apis/rabbitmq/v1beta1"
 	topologyv1 "github.com/openstack-k8s-operators/infra-operator/apis/topology/v1beta1"
 	keystonev1 "github.com/openstack-k8s-operators/keystone-operator/api/v1beta1"
 	common "github.com/openstack-k8s-operators/lib-common/modules/common"
@@ -198,7 +199,7 @@ func (r *NovaMetadataReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	expectedSelectors := []string{
 		ServicePasswordSelector,
 		MetadataSecretSelector,
-		TransportURLSelector,
+		rabbitmqv1.TransportURLSecretTransportURLKey,
 	}
 
 	secretHash, result, secret, err := internalcommon.EnsureSecret(
@@ -502,7 +503,7 @@ func (r *NovaMetadataReconciler) generateConfigs(
 		"default_user_domain":                "Default", // fixme
 		"metadata_secret":                    string(secret.Data[MetadataSecretSelector]),
 		"log_file":                           "/var/log/nova/nova-metadata.log",
-		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"transport_url":                      string(secret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"tls":                                false,
 		"ServerName":                         fmt.Sprintf("%s.%s.svc", novametadata.ServiceName, instance.Namespace),
 		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),

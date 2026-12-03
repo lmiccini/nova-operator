@@ -34,8 +34,6 @@ const (
 	tlsAPIInternalField     = ".spec.tls.api.internal.secretName"
 	tlsAPIPublicField       = ".spec.tls.api.public.secretName"
 
-	// TransportURLSelector is the key for the transport URL in secrets
-	TransportURLSelector = "transport_url"
 	// DatabaseAccount is the key for the database account name
 	DatabaseAccount = "database_account"
 	// DatabaseUsername is the key for the database username

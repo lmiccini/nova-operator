@@ -44,6 +44,7 @@ import (
 	"github.com/openstack-k8s-operators/lib-common/modules/common/service"
 	util "github.com/openstack-k8s-operators/lib-common/modules/common/util"
 
+	rabbitmqv1 "github.com/openstack-k8s-operators/infra-operator/apis/rabbitmq/v1beta1"
 	topologyv1 "github.com/openstack-k8s-operators/infra-operator/apis/topology/v1beta1"
 	novav1 "github.com/openstack-k8s-operators/nova-operator/api/nova/v1beta1"
 	internalcommon "github.com/openstack-k8s-operators/nova-operator/internal/common"
@@ -146,7 +147,7 @@ func (r *NovaCellReconciler) Reconcile(ctx context.Context, req ctrl.Request) (r
 
 	requiredSecretFields := []string{
 		ServicePasswordSelector,
-		TransportURLSelector,
+		rabbitmqv1.TransportURLSecretTransportURLKey,
 		NotificationTransportURLSelector,
 	}
 
@@ -817,7 +818,7 @@ func (r *NovaCellReconciler) generateComputeConfigs(
 		"default_project_domain":             "Default", // fixme
 		"default_user_domain":                "Default", // fixme
 		"compute_driver":                     "libvirt.LibvirtDriver",
-		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"transport_url":                      string(secret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),

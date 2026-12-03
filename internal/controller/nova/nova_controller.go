@@ -2099,7 +2099,7 @@ func (r *NovaReconciler) ensureMQ(
 		return "", "", false, false, nova.MQFailed, "", err
 	}
 
-	url, ok := secret.Data[TransportURLSelector]
+	url, ok := secret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]
 	if !ok {
 		return "", "", false, false, nova.MQFailed, "", fmt.Errorf(
 			"%w: the TransportURL secret %s does not have 'transport_url' field", util.ErrFieldNotFound, transportURL.Status.SecretName)
@@ -2393,13 +2393,13 @@ func (r *NovaReconciler) ensureCellSecret(
 	}
 
 	data := map[string]string{
-		ServicePasswordSelector:              string(externalSecret.Data[instance.Spec.PasswordSelectors.Service]),
-		TransportURLSelector:                 cellTransportURL,
-		RabbitmqUserNameSelector:             cellRabbitmqUserName,
-		NotificationTransportURLSelector:     notificationTransportURL,
-		NotificationRabbitmqUserNameSelector: notificationRabbitmqUserName,
-		QuorumQueuesTemplateKey:              quorumQueuesValue,
-		StreamFanoutTemplateKey:              streamFanoutValue,
+		ServicePasswordSelector:                      string(externalSecret.Data[instance.Spec.PasswordSelectors.Service]),
+		rabbitmqv1.TransportURLSecretTransportURLKey: cellTransportURL,
+		RabbitmqUserNameSelector:                     cellRabbitmqUserName,
+		NotificationTransportURLSelector:             notificationTransportURL,
+		NotificationRabbitmqUserNameSelector:         notificationRabbitmqUserName,
+		QuorumQueuesTemplateKey:                      quorumQueuesValue,
+		StreamFanoutTemplateKey:                      streamFanoutValue,
 	}
 
 	// Add Application Credential data
@@ -2470,14 +2470,14 @@ func (r *NovaReconciler) ensureTopLevelSecret(
 	}
 
 	data := map[string]string{
-		ServicePasswordSelector:              string(externalSecret.Data[instance.Spec.PasswordSelectors.Service]),
-		MetadataSecretSelector:               string(externalSecret.Data[instance.Spec.PasswordSelectors.MetadataSecret]),
-		TransportURLSelector:                 apiTransportURL,
-		RabbitmqUserNameSelector:             apiRabbitmqUserName,
-		NotificationTransportURLSelector:     notificationTransportURL,
-		NotificationRabbitmqUserNameSelector: notificationRabbitmqUserName,
-		QuorumQueuesTemplateKey:              quorumQueuesValue,
-		StreamFanoutTemplateKey:              streamFanoutValue,
+		ServicePasswordSelector:                      string(externalSecret.Data[instance.Spec.PasswordSelectors.Service]),
+		MetadataSecretSelector:                       string(externalSecret.Data[instance.Spec.PasswordSelectors.MetadataSecret]),
+		rabbitmqv1.TransportURLSecretTransportURLKey: apiTransportURL,
+		RabbitmqUserNameSelector:                     apiRabbitmqUserName,
+		NotificationTransportURLSelector:             notificationTransportURL,
+		NotificationRabbitmqUserNameSelector:         notificationRabbitmqUserName,
+		QuorumQueuesTemplateKey:                      quorumQueuesValue,
+		StreamFanoutTemplateKey:                      streamFanoutValue,
 	}
 
 	// Add Application Credential data if provided

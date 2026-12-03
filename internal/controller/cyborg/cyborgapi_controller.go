@@ -394,7 +394,7 @@ func (r *CyborgAPIReconciler) generateServiceConfig(
 
 	templateParameters := map[string]any{
 		"DatabaseConnection": databaseConnection,
-		"TransportURL":       string(subSecret.Data[TransportURLSelector]),
+		"TransportURL":       string(subSecret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"APIPublicPort":      cyborgservice.CyborgPublicPort,
 		"LogFile":            cyborgservice.CyborgLogPath + instance.Name + ".log",
 	}

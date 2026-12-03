@@ -49,6 +49,7 @@ import (
 	util "github.com/openstack-k8s-operators/lib-common/modules/common/util"
 	mariadbv1 "github.com/openstack-k8s-operators/mariadb-operator/api/v1beta1"
 
+	rabbitmqv1 "github.com/openstack-k8s-operators/infra-operator/apis/rabbitmq/v1beta1"
 	topologyv1 "github.com/openstack-k8s-operators/infra-operator/apis/topology/v1beta1"
 	novav1 "github.com/openstack-k8s-operators/nova-operator/api/nova/v1beta1"
 	internalcommon "github.com/openstack-k8s-operators/nova-operator/internal/common"
@@ -200,7 +201,7 @@ func (r *NovaSchedulerReconciler) Reconcile(ctx context.Context, req ctrl.Reques
 		// the Secret. Also add DB and MQ user name here too if those are
 		// passed via the Secret
 		ServicePasswordSelector,
-		TransportURLSelector,
+		rabbitmqv1.TransportURLSecretTransportURLKey,
 		NotificationTransportURLSelector,
 	}
 
@@ -548,7 +549,7 @@ func (r *NovaSchedulerReconciler) generateConfigs(
 		"openstack_region_name":              instance.Spec.Region,
 		"default_project_domain":             "Default", // fixme
 		"default_user_domain":                "Default", // fixme
-		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"transport_url":                      string(secret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
 		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),
 		"MemcachedServersWithInet":           memcachedInstance.GetMemcachedServerListWithInetString(),

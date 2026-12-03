@@ -240,7 +240,7 @@ func (r *CyborgReconciler) Reconcile(ctx context.Context, req ctrl.Request) (res
 		ctx,
 		types.NamespacedName{Namespace: instance.Namespace, Name: transportURL.Status.SecretName},
 		[]string{
-			TransportURLSelector,
+			rabbitmqv1.TransportURLSecretTransportURLKey,
 		},
 		h.GetClient(),
 		&instance.Status.Conditions,
@@ -666,7 +666,7 @@ func (r *CyborgReconciler) ensureMQ(
 		return nil, op, err
 	}
 
-	_, ok := transportSecret.Data[TransportURLSelector]
+	_, ok := transportSecret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]
 	if !ok {
 		return nil, op, fmt.Errorf("%w: %s", ErrTransportURLFieldMissing, transportURL.Status.SecretName)
 	}
@@ -743,7 +743,7 @@ func (r *CyborgReconciler) createSubLevelSecret(
 		"ServiceUser":                           *instance.Spec.ServiceUser,
 		"KeystoneAuthURL":                       keystoneAuthURL,
 		"Region":                                keystoneRegion,
-		TransportURLSelector:                    string(transportURLSecret.Data[TransportURLSelector]),
+		rabbitmqv1.TransportURLSecretTransportURLKey: string(transportURLSecret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		rabbitmqv1.TransportURLSecretQuorumQueuesKey: string(transportURLSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]),
 		rabbitmqv1.TransportURLSecretStreamFanoutKey: string(transportURLSecret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey]),
 		DatabaseAccount:  databaseAccount.Name,
@@ -1188,7 +1188,7 @@ func (r *CyborgReconciler) generateAgentConfig(
 	servicePassword := string(inputSecret.Data[instance.Spec.PasswordSelectors.Service])
 
 	templateParameters := map[string]any{
-		"TransportURL":              string(transporturlSecret.Data[TransportURLSelector]),
+		"TransportURL":              string(transporturlSecret.Data[rabbitmqv1.TransportURLSecretTransportURLKey]),
 		"QuorumQueues":              string(transporturlSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]) == "true",
 		"StreamFanout":              string(transporturlSecret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey]) == "true",
 		"StreamFanoutPrefetchCount": internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
