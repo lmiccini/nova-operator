@@ -488,28 +488,30 @@ func (r *NovaMetadataReconciler) generateConfigs(
 	}
 
 	templateParameters := map[string]any{
-		"service_name":             novametadata.ServiceName,
-		"keystone_internal_url":    instance.Spec.KeystoneAuthURL,
-		"nova_keystone_user":       instance.Spec.ServiceUser,
-		"nova_keystone_password":   string(secret.Data[ServicePasswordSelector]),
-		"cell_db_name":             NovaCell0DatabaseName,
-		"cell_db_user":             cellDatabaseAccount.Spec.UserName,
-		"cell_db_password":         string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
-		"cell_db_address":          instance.Spec.CellDatabaseHostname,
-		"cell_db_port":             3306,
-		"openstack_region_name":    instance.Spec.Region,
-		"default_project_domain":   "Default", // fixme
-		"default_user_domain":      "Default", // fixme
-		"metadata_secret":          string(secret.Data[MetadataSecretSelector]),
-		"log_file":                 "/var/log/nova/nova-metadata.log",
-		"transport_url":            string(secret.Data[TransportURLSelector]),
-		"tls":                      false,
-		"ServerName":               fmt.Sprintf("%s.%s.svc", novametadata.ServiceName, instance.Namespace),
-		"MemcachedServers":         memcachedInstance.GetMemcachedServerListString(),
-		"MemcachedServersWithInet": memcachedInstance.GetMemcachedServerListWithInetString(),
-		"MemcachedTLS":             memcachedInstance.GetMemcachedTLSSupport(),
-		QuorumQueuesTemplateKey:    parseQuorumQueues(secret.Data[QuorumQueuesTemplateKey]),
-		"TimeOut":                  instance.Spec.APITimeout,
+		"service_name":                       novametadata.ServiceName,
+		"keystone_internal_url":              instance.Spec.KeystoneAuthURL,
+		"nova_keystone_user":                 instance.Spec.ServiceUser,
+		"nova_keystone_password":             string(secret.Data[ServicePasswordSelector]),
+		"cell_db_name":                       NovaCell0DatabaseName,
+		"cell_db_user":                       cellDatabaseAccount.Spec.UserName,
+		"cell_db_password":                   string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
+		"cell_db_address":                    instance.Spec.CellDatabaseHostname,
+		"cell_db_port":                       3306,
+		"openstack_region_name":              instance.Spec.Region,
+		"default_project_domain":             "Default", // fixme
+		"default_user_domain":                "Default", // fixme
+		"metadata_secret":                    string(secret.Data[MetadataSecretSelector]),
+		"log_file":                           "/var/log/nova/nova-metadata.log",
+		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"tls":                                false,
+		"ServerName":                         fmt.Sprintf("%s.%s.svc", novametadata.ServiceName, instance.Namespace),
+		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),
+		"MemcachedServersWithInet":           memcachedInstance.GetMemcachedServerListWithInetString(),
+		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
+		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
+		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
+		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		"TimeOut":                            instance.Spec.APITimeout,
 	}
 
 	var db *mariadbv1.Database

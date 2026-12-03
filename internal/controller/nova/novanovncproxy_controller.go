@@ -471,23 +471,25 @@ func (r *NovaNoVNCProxyReconciler) generateConfigs(
 	cellDbSecret := cellDB.GetSecret()
 
 	templateParameters := map[string]any{
-		"service_name":             novncproxy.ServiceName,
-		"keystone_internal_url":    instance.Spec.KeystoneAuthURL,
-		"nova_keystone_user":       instance.Spec.ServiceUser,
-		"nova_keystone_password":   string(secret.Data[ServicePasswordSelector]),
-		"cell_db_name":             getCellDatabaseName(instance.Spec.CellName),
-		"cell_db_user":             cellDatabaseAccount.Spec.UserName,
-		"cell_db_password":         string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
-		"cell_db_address":          instance.Spec.CellDatabaseHostname,
-		"cell_db_port":             3306,
-		"transport_url":            string(secret.Data[TransportURLSelector]),
-		"openstack_region_name":    instance.Spec.Region,
-		"default_project_domain":   "Default", // fixme
-		"default_user_domain":      "Default", // fixme
-		"MemcachedServers":         memcachedInstance.GetMemcachedServerListString(),
-		"MemcachedServersWithInet": memcachedInstance.GetMemcachedServerListWithInetString(),
-		"MemcachedTLS":             memcachedInstance.GetMemcachedTLSSupport(),
-		QuorumQueuesTemplateKey:    parseQuorumQueues(secret.Data[QuorumQueuesTemplateKey]),
+		"service_name":                       novncproxy.ServiceName,
+		"keystone_internal_url":              instance.Spec.KeystoneAuthURL,
+		"nova_keystone_user":                 instance.Spec.ServiceUser,
+		"nova_keystone_password":             string(secret.Data[ServicePasswordSelector]),
+		"cell_db_name":                       getCellDatabaseName(instance.Spec.CellName),
+		"cell_db_user":                       cellDatabaseAccount.Spec.UserName,
+		"cell_db_password":                   string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
+		"cell_db_address":                    instance.Spec.CellDatabaseHostname,
+		"cell_db_port":                       3306,
+		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"openstack_region_name":              instance.Spec.Region,
+		"default_project_domain":             "Default", // fixme
+		"default_user_domain":                "Default", // fixme
+		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),
+		"MemcachedServersWithInet":           memcachedInstance.GetMemcachedServerListWithInetString(),
+		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
+		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
+		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
+		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
 	}
 	if instance.Spec.TLS.Service.Enabled() {
 		templateParameters["SSLCertificateFile"] = fmt.Sprintf("/etc/pki/tls/certs/%s.crt", novncproxy.ServiceName)

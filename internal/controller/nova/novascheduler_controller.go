@@ -531,29 +531,31 @@ func (r *NovaSchedulerReconciler) generateConfigs(
 	}
 
 	templateParameters := map[string]any{
-		"service_name":               "nova-scheduler",
-		"keystone_internal_url":      instance.Spec.KeystoneAuthURL,
-		"nova_keystone_user":         instance.Spec.ServiceUser,
-		"nova_keystone_password":     string(secret.Data[ServicePasswordSelector]),
-		"api_db_name":                NovaAPIDatabaseName,
-		"api_db_user":                apiDatabaseAccount.Spec.UserName,
-		"api_db_password":            string(apiDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
-		"api_db_address":             instance.Spec.APIDatabaseHostname,
-		"api_db_port":                3306,
-		"cell_db_name":               NovaCell0DatabaseName,
-		"cell_db_user":               cellDatabaseAccount.Spec.UserName,
-		"cell_db_password":           string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
-		"cell_db_address":            instance.Spec.Cell0DatabaseHostname,
-		"cell_db_port":               3306,
-		"openstack_region_name":      instance.Spec.Region,
-		"default_project_domain":     "Default", // fixme
-		"default_user_domain":        "Default", // fixme
-		"transport_url":              string(secret.Data[TransportURLSelector]),
-		"notification_transport_url": string(secret.Data[NotificationTransportURLSelector]),
-		"MemcachedServers":           memcachedInstance.GetMemcachedServerListString(),
-		"MemcachedServersWithInet":   memcachedInstance.GetMemcachedServerListWithInetString(),
-		"MemcachedTLS":               memcachedInstance.GetMemcachedTLSSupport(),
-		QuorumQueuesTemplateKey:      parseQuorumQueues(secret.Data[QuorumQueuesTemplateKey]),
+		"service_name":                       "nova-scheduler",
+		"keystone_internal_url":              instance.Spec.KeystoneAuthURL,
+		"nova_keystone_user":                 instance.Spec.ServiceUser,
+		"nova_keystone_password":             string(secret.Data[ServicePasswordSelector]),
+		"api_db_name":                        NovaAPIDatabaseName,
+		"api_db_user":                        apiDatabaseAccount.Spec.UserName,
+		"api_db_password":                    string(apiDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
+		"api_db_address":                     instance.Spec.APIDatabaseHostname,
+		"api_db_port":                        3306,
+		"cell_db_name":                       NovaCell0DatabaseName,
+		"cell_db_user":                       cellDatabaseAccount.Spec.UserName,
+		"cell_db_password":                   string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
+		"cell_db_address":                    instance.Spec.Cell0DatabaseHostname,
+		"cell_db_port":                       3306,
+		"openstack_region_name":              instance.Spec.Region,
+		"default_project_domain":             "Default", // fixme
+		"default_user_domain":                "Default", // fixme
+		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
+		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),
+		"MemcachedServersWithInet":           memcachedInstance.GetMemcachedServerListWithInetString(),
+		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
+		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
+		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
+		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
 	}
 
 	var tlsCfg *tls.Service

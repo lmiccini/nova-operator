@@ -242,6 +242,10 @@ var _ = Describe("Nova controller - quorum queues", func() {
 			Expect(cell0InternalSecret.Data).To(HaveKey(controllers.QuorumQueuesTemplateKey))
 			Expect(cell0InternalSecret.Data).To(
 				HaveKeyWithValue(controllers.QuorumQueuesTemplateKey, []byte("false")))
+			Expect(internalTopLevelSecret.Data).To(
+				HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("false")))
+			Expect(cell0InternalSecret.Data).To(
+				HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("false")))
 
 			// Verify nova-api configuration
 			configDataMap := th.GetSecret(novaNames.APIConfigDataName)
@@ -253,6 +257,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 			Expect(configData).To(ContainSubstring("amqp_auto_delete=false"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_quorum_queue=true"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_transient_quorum_queue=true"))
+			Expect(configData).ToNot(ContainSubstring("rabbit_stream_fanout=true"))
 
 			// Verify nova-scheduler configuration
 			configDataMap = th.GetSecret(novaNames.SchedulerConfigDataName)
@@ -322,6 +327,8 @@ var _ = Describe("Nova controller - quorum queues", func() {
 			internalSecret := th.GetSecret(cell0.InternalCellSecretName)
 			Expect(internalSecret.Data).To(
 				HaveKeyWithValue(controllers.QuorumQueuesTemplateKey, []byte("true")))
+			Expect(internalSecret.Data).To(
+				HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("false")))
 
 			// Verify nova-api configuration has quorum queue settings
 			Eventually(func(g Gomega) {
@@ -334,6 +341,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				g.Expect(configData).To(ContainSubstring("amqp_durable_queues=true"))
 				g.Expect(configData).ToNot(ContainSubstring("amqp_durable_queues=false"))
 				g.Expect(configData).ToNot(ContainSubstring("amqp_auto_delete=false"))
+				g.Expect(configData).ToNot(ContainSubstring("rabbit_stream_fanout=true"))
 			}, timeout, interval).Should(Succeed())
 
 			// Verify nova-scheduler configuration
@@ -356,6 +364,82 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("amqp_durable_queues=true"))
+			}, timeout, interval).Should(Succeed())
+		})
+	})
+
+	When("Nova CR instance is created with stream fanout enabled", func() {
+		BeforeEach(func() {
+			CreateNovaWithNCellsAndEnsureReady(1, &novaNames)
+		})
+
+		It("should enable stream fanout when the TransportURL secret has streamfanout=true", func() {
+			// Get the TransportURL resource to find the actual secret name that the controller uses
+			transportURL := infra.GetTransportURL(cell0.TransportURLName)
+
+			transportSecret := th.GetSecret(types.NamespacedName{
+				Namespace: cell0.TransportURLName.Namespace,
+				Name:      transportURL.Status.SecretName,
+			})
+			transportSecret.Data[controllers.QuorumQueuesSelector] = []byte("true")
+			transportSecret.Data[controllers.StreamFanoutSelector] = []byte("true")
+			Expect(k8sClient.Update(ctx, &transportSecret)).Should(Succeed())
+
+			// Trigger Nova reconciliation by updating a field.
+			Eventually(func(g Gomega) {
+				nova := GetNova(novaNames.NovaName)
+				if nova.Annotations == nil {
+					nova.Annotations = make(map[string]string)
+				}
+				nova.Annotations["test-trigger"] = "force-reconcile"
+				g.Expect(k8sClient.Update(ctx, nova)).Should(Succeed())
+			}, timeout, interval).Should(Succeed())
+
+			// The internal secrets must carry the stream fanout flag.
+			Eventually(func(g Gomega) {
+				internalSecret := th.GetSecret(cell0.InternalCellSecretName)
+				g.Expect(internalSecret.Data).To(
+					HaveKeyWithValue(controllers.QuorumQueuesTemplateKey, []byte("true")))
+				g.Expect(internalSecret.Data).To(
+					HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("true")))
+			}, timeout, interval).Should(Succeed())
+
+			Eventually(func(g Gomega) {
+				topLevelSecret := th.GetSecret(novaNames.InternalTopLevelSecretName)
+				g.Expect(topLevelSecret.Data).To(
+					HaveKeyWithValue(controllers.QuorumQueuesTemplateKey, []byte("true")))
+				g.Expect(topLevelSecret.Data).To(
+					HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("true")))
+			}, timeout, interval).Should(Succeed())
+
+			// nova-api reads the top level secret.
+			Eventually(func(g Gomega) {
+				configDataMap := th.GetSecret(novaNames.APIConfigDataName)
+				g.Expect(configDataMap.Data).Should(HaveKey("01-nova.conf"))
+				configData := string(configDataMap.Data["01-nova.conf"])
+
+				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
+				g.Expect(configData).To(ContainSubstring(
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", controllers.DefaultStreamFanoutPrefetchCount)))
+			}, timeout, interval).Should(Succeed())
+
+			// nova-scheduler and nova-conductor read the cell secret.
+			Eventually(func(g Gomega) {
+				configDataMap := th.GetSecret(novaNames.SchedulerConfigDataName)
+				configData := string(configDataMap.Data["01-nova.conf"])
+				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
+				g.Expect(configData).To(ContainSubstring(
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", controllers.DefaultStreamFanoutPrefetchCount)))
+			}, timeout, interval).Should(Succeed())
+
+			Eventually(func(g Gomega) {
+				configDataMap := th.GetSecret(cell0.ConductorConfigDataName)
+				configData := string(configDataMap.Data["01-nova.conf"])
+				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
+				g.Expect(configData).To(ContainSubstring(
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", controllers.DefaultStreamFanoutPrefetchCount)))
 			}, timeout, interval).Should(Succeed())
 		})
 	})
@@ -626,7 +710,7 @@ var _ = Describe("Nova controller", func() {
 			// proper content and the cell subCRs are configured to use the
 			// internal secret
 			internalCellSecret := th.GetSecret(cell0.InternalCellSecretName)
-			Expect(internalCellSecret.Data).To(HaveLen(6))
+			Expect(internalCellSecret.Data).To(HaveLen(7))
 			Expect(internalCellSecret.Data).To(
 				HaveKeyWithValue(controllers.ServicePasswordSelector, []byte("service-password")))
 			Expect(internalCellSecret.Data).To(
@@ -637,6 +721,8 @@ var _ = Describe("Nova controller", func() {
 				HaveKey(controllers.RabbitmqUserNameSelector))
 			Expect(internalCellSecret.Data).To(
 				HaveKey(controllers.NotificationRabbitmqUserNameSelector))
+			Expect(internalCellSecret.Data).To(
+				HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("false")))
 
 			Expect(cell.Spec.Secret).To(Equal(cell0.InternalCellSecretName.Name))
 			Expect(conductor.Spec.Secret).To(Equal(cell0.InternalCellSecretName.Name))
@@ -746,7 +832,7 @@ var _ = Describe("Nova controller", func() {
 			// assert that a the top level internal internal secret is created
 			// with the proper data
 			internalTopLevelSecret := th.GetSecret(novaNames.InternalTopLevelSecretName)
-			Expect(internalTopLevelSecret.Data).To(HaveLen(7))
+			Expect(internalTopLevelSecret.Data).To(HaveLen(8))
 			Expect(internalTopLevelSecret.Data).To(
 				HaveKeyWithValue(controllers.ServicePasswordSelector, []byte("service-password")))
 			Expect(internalTopLevelSecret.Data).To(
@@ -759,6 +845,8 @@ var _ = Describe("Nova controller", func() {
 				HaveKey(controllers.RabbitmqUserNameSelector))
 			Expect(internalTopLevelSecret.Data).To(
 				HaveKey(controllers.NotificationRabbitmqUserNameSelector))
+			Expect(internalTopLevelSecret.Data).To(
+				HaveKeyWithValue(controllers.StreamFanoutTemplateKey, []byte("false")))
 		})
 
 		It("creates NovaAPI", func() {

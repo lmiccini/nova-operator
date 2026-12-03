@@ -433,7 +433,7 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 	// Create TransportURLs to access the message buses of each cell. Cell0
 	// message bus is always the same as the top level API message bus so
 	// we create API MQ separately first
-	apiTransportURL, apiRabbitmqUserName, apiQuorumQueues, apiMQStatus, apiTransportURLSecretName, apiMQError := r.ensureMQ(
+	apiTransportURL, apiRabbitmqUserName, apiQuorumQueues, apiStreamFanout, apiMQStatus, apiTransportURLSecretName, apiMQError := r.ensureMQ(
 		ctx, h, instance, instance.Name+"-api-transport", instance.Spec.MessagingBus)
 	switch apiMQStatus {
 	case nova.MQFailed:
@@ -481,7 +481,7 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 	if instance.Spec.NotificationsBus != nil && instance.Spec.NotificationsBus.Cluster != "" {
 		// Use NotificationsBus config (never fall back to MessagingBus to ensure separation)
 		notificationsRabbitMqConfig := *instance.Spec.NotificationsBus
-		notificationTransportURL, notificationRabbitmqUserName, _, notificationMQStatus, currentNotifSecretName, notificationMQError = r.ensureMQ(
+		notificationTransportURL, notificationRabbitmqUserName, _, _, notificationMQStatus, currentNotifSecretName, notificationMQError = r.ensureMQ(
 			ctx, h, instance, notificationTransportName, notificationsRabbitMqConfig)
 
 		switch notificationMQStatus {
@@ -557,6 +557,7 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 		var err error
 		cellTemplate := instance.Spec.CellTemplates[cellName]
 		var cellQuorumQueues bool
+		var cellStreamFanout bool
 		var cellSecretName string
 		// cell0 does not need its own cell message bus it uses the
 		// API message bus instead
@@ -564,10 +565,11 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 			cellTransportURL = apiTransportURL
 			cellRabbitmqUserName = apiRabbitmqUserName
 			cellQuorumQueues = apiQuorumQueues
+			cellStreamFanout = apiStreamFanout
 			status = apiMQStatus
 			err = apiMQError
 		} else {
-			cellTransportURL, cellRabbitmqUserName, cellQuorumQueues, status, cellSecretName, err = r.ensureMQ(
+			cellTransportURL, cellRabbitmqUserName, cellQuorumQueues, cellStreamFanout, status, cellSecretName, err = r.ensureMQ(
 				ctx, h, instance, instance.Name+"-"+cellName+"-transport", cellTemplate.MessagingBus)
 		}
 		switch status {
@@ -579,7 +581,7 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 		default:
 			return ctrl.Result{}, fmt.Errorf("%w from ensureMQ: %d for cell %s", util.ErrInvalidStatus, status, cellName)
 		}
-		cellMQs[cellName] = &nova.MessageBus{TransportURL: cellTransportURL, QuorumQueues: cellQuorumQueues, Status: status}
+		cellMQs[cellName] = &nova.MessageBus{TransportURL: cellTransportURL, QuorumQueues: cellQuorumQueues, StreamFanout: cellStreamFanout, Status: status}
 		cellRabbitmqUserNames[cellName] = cellRabbitmqUserName
 
 		// cell0 shares the API transport URL secret (already protected above),
@@ -663,7 +665,7 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 		}
 		cell, status, err := r.ensureCell(
 			ctx, h, instance, cellName, cellTemplate,
-			cellDB.Database, apiDB, cellMQ.TransportURL, cellRabbitmqUserNames[cellName], cellMQ.QuorumQueues,
+			cellDB.Database, apiDB, cellMQ.TransportURL, cellRabbitmqUserNames[cellName], cellMQ.QuorumQueues, cellMQ.StreamFanout,
 			notificationTransportURL, notificationRabbitmqUserName,
 			keystoneInternalAuthURL, region, ospSecret, acData,
 		)
@@ -731,7 +733,7 @@ func (r *NovaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (resul
 
 	topLevelSecretName, err := r.ensureTopLevelSecret(
 		ctx, h, instance,
-		apiTransportURL, apiRabbitmqUserName, apiQuorumQueues,
+		apiTransportURL, apiRabbitmqUserName, apiQuorumQueues, apiStreamFanout,
 		notificationTransportURL, notificationRabbitmqUserName,
 		ospSecret, acData)
 	if err != nil {
@@ -1448,6 +1450,7 @@ func (r *NovaReconciler) ensureCell(
 	cellTransportURL string,
 	cellRabbitmqUserName string,
 	cellQuorumQueues bool,
+	cellStreamFanout bool,
 	notificationTransportURL string,
 	notificationRabbitmqUserName string,
 	keystoneAuthURL string,
@@ -1459,7 +1462,7 @@ func (r *NovaReconciler) ensureCell(
 
 	cellSecretName, err := r.ensureCellSecret(
 		ctx, h, instance, cellName, cellTemplate,
-		cellTransportURL, cellRabbitmqUserName, cellQuorumQueues,
+		cellTransportURL, cellRabbitmqUserName, cellQuorumQueues, cellStreamFanout,
 		notificationTransportURL, notificationRabbitmqUserName,
 		secret, acData)
 	if err != nil {
@@ -2037,7 +2040,7 @@ func (r *NovaReconciler) ensureMQ(
 	instance *novav1.Nova,
 	transportName string,
 	rabbitMqConfig rabbitmqv1.RabbitMqConfig,
-) (string, string, bool, nova.MessageBusStatus, string, error) {
+) (string, string, bool, bool, nova.MessageBusStatus, string, error) {
 	Log := r.GetLogger(ctx)
 	transportURL := &rabbitmqv1.TransportURL{
 		ObjectMeta: metav1.ObjectMeta{
@@ -2060,7 +2063,7 @@ func (r *NovaReconciler) ensureMQ(
 	})
 
 	if err != nil && !k8s_errors.IsNotFound(err) {
-		return "", "", false, nova.MQFailed, "", util.WrapErrorForObject(
+		return "", "", false, false, nova.MQFailed, "", util.WrapErrorForObject(
 			fmt.Sprintf("Error create or update TransportURL object %s", transportName),
 			transportURL,
 			err,
@@ -2069,12 +2072,12 @@ func (r *NovaReconciler) ensureMQ(
 
 	if op != controllerutil.OperationResultNone {
 		Log.Info(fmt.Sprintf("TransportURL object %s created or patched", transportName))
-		return "", "", false, nova.MQCreating, "", nil
+		return "", "", false, false, nova.MQCreating, "", nil
 	}
 
 	err = r.Client.Get(ctx, types.NamespacedName{Namespace: instance.Namespace, Name: transportName}, transportURL)
 	if err != nil && !k8s_errors.IsNotFound(err) {
-		return "", "", false, nova.MQFailed, "", util.WrapErrorForObject(
+		return "", "", false, false, nova.MQFailed, "", util.WrapErrorForObject(
 			fmt.Sprintf("Error reading TransportURL object %s", transportName),
 			transportURL,
 			err,
@@ -2082,7 +2085,7 @@ func (r *NovaReconciler) ensureMQ(
 	}
 
 	if k8s_errors.IsNotFound(err) || !transportURL.IsReady() || transportURL.Status.SecretName == "" {
-		return "", "", false, nova.MQCreating, "", nil
+		return "", "", false, false, nova.MQCreating, "", nil
 	}
 
 	secretName := types.NamespacedName{Namespace: instance.Namespace, Name: transportURL.Status.SecretName}
@@ -2091,21 +2094,27 @@ func (r *NovaReconciler) ensureMQ(
 	err = h.GetClient().Get(ctx, secretName, secret)
 	if err != nil {
 		if k8s_errors.IsNotFound(err) {
-			return "", "", false, nova.MQCreating, "", nil
+			return "", "", false, false, nova.MQCreating, "", nil
 		}
-		return "", "", false, nova.MQFailed, "", err
+		return "", "", false, false, nova.MQFailed, "", err
 	}
 
 	url, ok := secret.Data[TransportURLSelector]
 	if !ok {
-		return "", "", false, nova.MQFailed, "", fmt.Errorf(
+		return "", "", false, false, nova.MQFailed, "", fmt.Errorf(
 			"%w: the TransportURL secret %s does not have 'transport_url' field", util.ErrFieldNotFound, transportURL.Status.SecretName)
 	}
 
 	// Check if quorum queues are enabled
 	quorumQueues := false
 	if val, ok := secret.Data[QuorumQueuesSelector]; ok {
-		quorumQueues = string(val) == "true"
+		quorumQueues = parseBool(val)
+	}
+
+	// Check if fanout exchanges use stream queues
+	streamFanout := false
+	if val, ok := secret.Data[StreamFanoutSelector]; ok {
+		streamFanout = parseBool(val)
 	}
 
 	// Get the RabbitMQUser CR name from the TransportURL status
@@ -2114,7 +2123,7 @@ func (r *NovaReconciler) ensureMQ(
 	// Empty string means using default RabbitMQ user (no dedicated RabbitMQUser CR)
 	rabbitmqUserName := transportURL.Status.RabbitmqUserRef
 
-	return string(url), rabbitmqUserName, quorumQueues, nova.MQCompleted, transportURL.Status.SecretName, nil
+	return string(url), rabbitmqUserName, quorumQueues, streamFanout, nova.MQCompleted, transportURL.Status.SecretName, nil
 }
 
 // cellTransportAnnotationKey returns the annotation key used to remember the
@@ -2365,6 +2374,7 @@ func (r *NovaReconciler) ensureCellSecret(
 	cellTransportURL string,
 	cellRabbitmqUserName string,
 	cellQuorumQueues bool,
+	cellStreamFanout bool,
 	notificationTransportURL string,
 	notificationRabbitmqUserName string,
 	externalSecret corev1.Secret,
@@ -2377,6 +2387,10 @@ func (r *NovaReconciler) ensureCellSecret(
 	if cellQuorumQueues {
 		quorumQueuesValue = "true"
 	}
+	streamFanoutValue := "false"
+	if cellStreamFanout {
+		streamFanoutValue = "true"
+	}
 
 	data := map[string]string{
 		ServicePasswordSelector:              string(externalSecret.Data[instance.Spec.PasswordSelectors.Service]),
@@ -2385,6 +2399,7 @@ func (r *NovaReconciler) ensureCellSecret(
 		NotificationTransportURLSelector:     notificationTransportURL,
 		NotificationRabbitmqUserNameSelector: notificationRabbitmqUserName,
 		QuorumQueuesTemplateKey:              quorumQueuesValue,
+		StreamFanoutTemplateKey:              streamFanoutValue,
 	}
 
 	// Add Application Credential data
@@ -2437,6 +2452,7 @@ func (r *NovaReconciler) ensureTopLevelSecret(
 	apiTransportURL string,
 	apiRabbitmqUserName string,
 	apiQuorumQueues bool,
+	apiStreamFanout bool,
 	notificationTransportURL string,
 	notificationRabbitmqUserName string,
 	externalSecret corev1.Secret,
@@ -2448,6 +2464,10 @@ func (r *NovaReconciler) ensureTopLevelSecret(
 	if apiQuorumQueues {
 		quorumQueuesValue = "true"
 	}
+	streamFanoutValue := "false"
+	if apiStreamFanout {
+		streamFanoutValue = "true"
+	}
 
 	data := map[string]string{
 		ServicePasswordSelector:              string(externalSecret.Data[instance.Spec.PasswordSelectors.Service]),
@@ -2457,6 +2477,7 @@ func (r *NovaReconciler) ensureTopLevelSecret(
 		NotificationTransportURLSelector:     notificationTransportURL,
 		NotificationRabbitmqUserNameSelector: notificationRabbitmqUserName,
 		QuorumQueuesTemplateKey:              quorumQueuesValue,
+		StreamFanoutTemplateKey:              streamFanoutValue,
 	}
 
 	// Add Application Credential data if provided

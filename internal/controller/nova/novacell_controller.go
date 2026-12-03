@@ -809,17 +809,19 @@ func (r *NovaCellReconciler) generateComputeConfigs(
 	secret corev1.Secret, vncProxyURL *string,
 ) error {
 	templateParameters := map[string]any{
-		"service_name":               "nova-compute",
-		"keystone_internal_url":      instance.Spec.KeystoneAuthURL,
-		"nova_keystone_user":         instance.Spec.ServiceUser,
-		"nova_keystone_password":     string(secret.Data[ServicePasswordSelector]),
-		"openstack_region_name":      instance.Spec.Region,
-		"default_project_domain":     "Default", // fixme
-		"default_user_domain":        "Default", // fixme
-		"compute_driver":             "libvirt.LibvirtDriver",
-		"transport_url":              string(secret.Data[TransportURLSelector]),
-		"notification_transport_url": string(secret.Data[NotificationTransportURLSelector]),
-		QuorumQueuesTemplateKey:      parseQuorumQueues(secret.Data[QuorumQueuesTemplateKey]),
+		"service_name":                       "nova-compute",
+		"keystone_internal_url":              instance.Spec.KeystoneAuthURL,
+		"nova_keystone_user":                 instance.Spec.ServiceUser,
+		"nova_keystone_password":             string(secret.Data[ServicePasswordSelector]),
+		"openstack_region_name":              instance.Spec.Region,
+		"default_project_domain":             "Default", // fixme
+		"default_user_domain":                "Default", // fixme
+		"compute_driver":                     "libvirt.LibvirtDriver",
+		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
+		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
+		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
+		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
 	}
 
 	// Application Credential data

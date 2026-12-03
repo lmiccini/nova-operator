@@ -111,5 +111,6 @@ type Database struct {
 type MessageBus struct {
 	TransportURL string
 	QuorumQueues bool
+	StreamFanout bool
 	Status       MessageBusStatus
 }

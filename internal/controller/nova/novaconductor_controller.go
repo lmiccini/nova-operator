@@ -452,24 +452,26 @@ func (r *NovaConductorReconciler) generateConfigs(
 	cellDbSecret := cellDB.GetSecret()
 
 	templateParameters := map[string]any{
-		"service_name":               "nova-conductor",
-		"keystone_internal_url":      instance.Spec.KeystoneAuthURL,
-		"nova_keystone_user":         instance.Spec.ServiceUser,
-		"nova_keystone_password":     string(secret.Data[ServicePasswordSelector]),
-		"cell_db_name":               getCellDatabaseName(instance.Spec.CellName),
-		"cell_db_user":               cellDatabaseAccount.Spec.UserName,
-		"cell_db_password":           string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
-		"cell_db_address":            instance.Spec.CellDatabaseHostname,
-		"cell_db_port":               3306,
-		"openstack_region_name":      instance.Spec.Region,
-		"default_project_domain":     "Default", // fixme
-		"default_user_domain":        "Default", // fixme
-		"transport_url":              string(secret.Data[TransportURLSelector]),
-		"notification_transport_url": string(secret.Data[NotificationTransportURLSelector]),
-		"MemcachedServers":           memcachedInstance.GetMemcachedServerListString(),
-		"MemcachedServersWithInet":   memcachedInstance.GetMemcachedServerListWithInetString(),
-		"MemcachedTLS":               memcachedInstance.GetMemcachedTLSSupport(),
-		QuorumQueuesTemplateKey:      parseQuorumQueues(secret.Data[QuorumQueuesTemplateKey]),
+		"service_name":                       "nova-conductor",
+		"keystone_internal_url":              instance.Spec.KeystoneAuthURL,
+		"nova_keystone_user":                 instance.Spec.ServiceUser,
+		"nova_keystone_password":             string(secret.Data[ServicePasswordSelector]),
+		"cell_db_name":                       getCellDatabaseName(instance.Spec.CellName),
+		"cell_db_user":                       cellDatabaseAccount.Spec.UserName,
+		"cell_db_password":                   string(cellDbSecret.Data[mariadbv1.DatabasePasswordSelector]),
+		"cell_db_address":                    instance.Spec.CellDatabaseHostname,
+		"cell_db_port":                       3306,
+		"openstack_region_name":              instance.Spec.Region,
+		"default_project_domain":             "Default", // fixme
+		"default_user_domain":                "Default", // fixme
+		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
+		"MemcachedServers":                   memcachedInstance.GetMemcachedServerListString(),
+		"MemcachedServersWithInet":           memcachedInstance.GetMemcachedServerListWithInetString(),
+		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
+		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
+		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
+		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
 	}
 	if len(instance.Spec.APIDatabaseHostname) > 0 {
 		apiDatabaseAccount, apiDbSecret, err := mariadbv1.GetAccountAndSecret(ctx, h, instance.Spec.APIDatabaseAccount, instance.Namespace)

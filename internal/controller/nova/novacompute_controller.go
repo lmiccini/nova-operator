@@ -360,18 +360,20 @@ func (r *NovaComputeReconciler) generateConfigs(
 	ctx context.Context, h *helper.Helper, instance *novav1.NovaCompute, hashes *map[string]env.Setter, secret corev1.Secret,
 ) error {
 	templateParameters := map[string]any{
-		"service_name":               NovaComputeLabelPrefix,
-		"keystone_internal_url":      instance.Spec.KeystoneAuthURL,
-		"nova_keystone_user":         instance.Spec.ServiceUser,
-		"nova_keystone_password":     string(secret.Data[ServicePasswordSelector]),
-		"openstack_region_name":      instance.Spec.Region,
-		"default_project_domain":     "Default", // fixme
-		"default_user_domain":        "Default", // fixme
-		"transport_url":              string(secret.Data[TransportURLSelector]),
-		"notification_transport_url": string(secret.Data[NotificationTransportURLSelector]),
-		"compute_driver":             instance.Spec.ComputeDriver,
-		"vnc_enabled":                instance.Spec.NoVNCProxyURL != nil,
-		QuorumQueuesTemplateKey:      parseQuorumQueues(secret.Data[QuorumQueuesTemplateKey]),
+		"service_name":                       NovaComputeLabelPrefix,
+		"keystone_internal_url":              instance.Spec.KeystoneAuthURL,
+		"nova_keystone_user":                 instance.Spec.ServiceUser,
+		"nova_keystone_password":             string(secret.Data[ServicePasswordSelector]),
+		"openstack_region_name":              instance.Spec.Region,
+		"default_project_domain":             "Default", // fixme
+		"default_user_domain":                "Default", // fixme
+		"transport_url":                      string(secret.Data[TransportURLSelector]),
+		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
+		"compute_driver":                     instance.Spec.ComputeDriver,
+		"vnc_enabled":                        instance.Spec.NoVNCProxyURL != nil,
+		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
+		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
+		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
 	}
 	if instance.Spec.NoVNCProxyURL != nil {
 		templateParameters["novncproxy_base_url"] = *instance.Spec.NoVNCProxyURL
