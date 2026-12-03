@@ -27,6 +27,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
+// DefaultRabbitStreamFanoutPrefetchCount is the prefetch count rendered when
+// the message bus uses stream fanout. oslo.messaging requires a value greater
+// than zero when rabbit_stream_fanout is set.
+const DefaultRabbitStreamFanoutPrefetchCount = 10
+
 // GetScriptSecretName returns the name of the Secret used for the
 // db sync scripts
 func GetScriptSecretName(crName string) string {

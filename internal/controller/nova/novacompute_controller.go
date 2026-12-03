@@ -373,7 +373,7 @@ func (r *NovaComputeReconciler) generateConfigs(
 		"vnc_enabled":                        instance.Spec.NoVNCProxyURL != nil,
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
-		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		StreamFanoutPrefetchCountTemplateKey: internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
 	}
 	if instance.Spec.NoVNCProxyURL != nil {
 		templateParameters["novncproxy_base_url"] = *instance.Spec.NoVNCProxyURL

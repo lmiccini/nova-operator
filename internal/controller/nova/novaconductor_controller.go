@@ -471,7 +471,7 @@ func (r *NovaConductorReconciler) generateConfigs(
 		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
-		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		StreamFanoutPrefetchCountTemplateKey: internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
 	}
 	if len(instance.Spec.APIDatabaseHostname) > 0 {
 		apiDatabaseAccount, apiDbSecret, err := mariadbv1.GetAccountAndSecret(ctx, h, instance.Spec.APIDatabaseAccount, instance.Namespace)

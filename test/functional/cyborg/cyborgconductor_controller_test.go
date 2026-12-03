@@ -600,6 +600,49 @@ var _ = Describe("CyborgConductor controller", func() {
 		})
 	})
 
+	When("CyborgConductor is created with stream fanout enabled", func() {
+		BeforeEach(func() {
+			DeferCleanup(
+				k8sClient.Delete, ctx,
+				th.CreateSecret(conductorNames.ConfigSecretName, map[string][]byte{
+					"transport_url":     []byte("rabbit://user:pass@rabbitmq:5672/"),
+					"database_account":  []byte("cyborg"),
+					"database_username": []byte("cyborg_user"),
+					"database_password": []byte("cyborg_pass"),
+					"database_hostname": []byte("openstack.openstack.svc"),
+					"ServiceUser":       []byte("cyborg"),
+					"ServicePassword":   []byte("service-pass"),
+					"KeystoneAuthURL":   []byte("https://keystone-internal.openstack.svc:5000"),
+					"Region":            []byte("regionOne"),
+					"quorumqueues":      []byte("true"),
+					"streamfanout":      []byte("true"),
+				}),
+			)
+
+			DeferCleanup(th.DeleteInstance, CreateCyborgConductorCR(
+				conductorNames.ConductorName,
+				cyborgv1beta1.CyborgConductorSpec{
+					CyborgConductorTemplate: cyborgv1beta1.CyborgConductorTemplate{
+						Replicas: ptr.To(int32(1)),
+					},
+					ConfigSecret:   conductorNames.ConfigSecretName.Name,
+					ContainerImage: ConductorTestImage,
+					ServiceAccount: ConductorTestSA,
+				},
+			))
+		})
+
+		It("generates config with stream fanout settings", func() {
+			Eventually(func(g Gomega) {
+				configSecret := th.GetSecret(conductorNames.ConfigDataName)
+				defaultConf := string(configSecret.Data["00-default.conf"])
+				g.Expect(defaultConf).To(ContainSubstring("rabbit_quorum_queue=true"))
+				g.Expect(defaultConf).To(ContainSubstring("rabbit_stream_fanout=true"))
+				g.Expect(defaultConf).To(ContainSubstring("rabbit_qos_prefetch_count=10"))
+			}, timeout, interval).Should(Succeed())
+		})
+	})
+
 	When("CyborgConductor is created with custom service config", func() {
 		BeforeEach(func() {
 			DeferCleanup(

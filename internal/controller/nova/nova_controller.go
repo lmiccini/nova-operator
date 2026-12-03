@@ -2107,13 +2107,13 @@ func (r *NovaReconciler) ensureMQ(
 
 	// Check if quorum queues are enabled
 	quorumQueues := false
-	if val, ok := secret.Data[QuorumQueuesSelector]; ok {
+	if val, ok := secret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]; ok {
 		quorumQueues = parseBool(val)
 	}
 
 	// Check if fanout exchanges use stream queues
 	streamFanout := false
-	if val, ok := secret.Data[StreamFanoutSelector]; ok {
+	if val, ok := secret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey]; ok {
 		streamFanout = parseBool(val)
 	}
 

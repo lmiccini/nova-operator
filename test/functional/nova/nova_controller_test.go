@@ -38,6 +38,7 @@ import (
 	condition "github.com/openstack-k8s-operators/lib-common/modules/common/condition"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/util"
 	novav1 "github.com/openstack-k8s-operators/nova-operator/api/nova/v1beta1"
+	internalcommon "github.com/openstack-k8s-operators/nova-operator/internal/common"
 	controllers "github.com/openstack-k8s-operators/nova-operator/internal/controller/nova"
 	nova "github.com/openstack-k8s-operators/nova-operator/internal/nova"
 
@@ -293,7 +294,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				Namespace: cell0.TransportURLName.Namespace,
 				Name:      transportURL.Status.SecretName,
 			})
-			transportSecret.Data[controllers.QuorumQueuesSelector] = []byte("true")
+			transportSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey] = []byte("true")
 			Expect(k8sClient.Update(ctx, &transportSecret)).Should(Succeed())
 
 			// Trigger Nova reconciliation by updating a field (force a reconcile).
@@ -381,8 +382,8 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				Namespace: cell0.TransportURLName.Namespace,
 				Name:      transportURL.Status.SecretName,
 			})
-			transportSecret.Data[controllers.QuorumQueuesSelector] = []byte("true")
-			transportSecret.Data[controllers.StreamFanoutSelector] = []byte("true")
+			transportSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey] = []byte("true")
+			transportSecret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey] = []byte("true")
 			Expect(k8sClient.Update(ctx, &transportSecret)).Should(Succeed())
 
 			// Trigger Nova reconciliation by updating a field.
@@ -422,7 +423,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
 				g.Expect(configData).To(ContainSubstring(
-					fmt.Sprintf("rabbit_qos_prefetch_count=%d", controllers.DefaultStreamFanoutPrefetchCount)))
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", internalcommon.DefaultRabbitStreamFanoutPrefetchCount)))
 			}, timeout, interval).Should(Succeed())
 
 			// nova-scheduler and nova-conductor read the cell secret.
@@ -431,7 +432,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				configData := string(configDataMap.Data["01-nova.conf"])
 				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
 				g.Expect(configData).To(ContainSubstring(
-					fmt.Sprintf("rabbit_qos_prefetch_count=%d", controllers.DefaultStreamFanoutPrefetchCount)))
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", internalcommon.DefaultRabbitStreamFanoutPrefetchCount)))
 			}, timeout, interval).Should(Succeed())
 
 			Eventually(func(g Gomega) {
@@ -439,7 +440,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				configData := string(configDataMap.Data["01-nova.conf"])
 				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
 				g.Expect(configData).To(ContainSubstring(
-					fmt.Sprintf("rabbit_qos_prefetch_count=%d", controllers.DefaultStreamFanoutPrefetchCount)))
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", internalcommon.DefaultRabbitStreamFanoutPrefetchCount)))
 			}, timeout, interval).Should(Succeed())
 		})
 	})
@@ -461,7 +462,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 				Namespace: cell0.TransportURLName.Namespace,
 				Name:      fmt.Sprintf("%s-secret", cell0.TransportURLName.Name),
 			})
-			transportSecret.Data[controllers.QuorumQueuesSelector] = []byte("true")
+			transportSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey] = []byte("true")
 			Expect(k8sClient.Update(ctx, &transportSecret)).Should(Succeed())
 
 			// Trigger Nova reconciliation by updating a field (force a reconcile).

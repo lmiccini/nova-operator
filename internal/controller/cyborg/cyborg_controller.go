@@ -744,11 +744,12 @@ func (r *CyborgReconciler) createSubLevelSecret(
 		"KeystoneAuthURL":                       keystoneAuthURL,
 		"Region":                                keystoneRegion,
 		TransportURLSelector:                    string(transportURLSecret.Data[TransportURLSelector]),
-		QuorumQueuesSelector:                    string(transportURLSecret.Data[QuorumQueuesSelector]),
-		DatabaseAccount:                         databaseAccount.Name,
-		DatabaseUsername:                        databaseAccount.Spec.UserName,
-		DatabasePassword:                        string(databaseSecret.Data[mariadbv1.DatabasePasswordSelector]),
-		DatabaseHostname:                        db.GetDatabaseHostname(),
+		rabbitmqv1.TransportURLSecretQuorumQueuesKey: string(transportURLSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]),
+		rabbitmqv1.TransportURLSecretStreamFanoutKey: string(transportURLSecret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey]),
+		DatabaseAccount:  databaseAccount.Name,
+		DatabaseUsername: databaseAccount.Spec.UserName,
+		DatabasePassword: string(databaseSecret.Data[mariadbv1.DatabasePasswordSelector]),
+		DatabaseHostname: db.GetDatabaseHostname(),
 	}
 
 	if acData != nil {
@@ -1187,12 +1188,14 @@ func (r *CyborgReconciler) generateAgentConfig(
 	servicePassword := string(inputSecret.Data[instance.Spec.PasswordSelectors.Service])
 
 	templateParameters := map[string]any{
-		"TransportURL":    string(transporturlSecret.Data[TransportURLSelector]),
-		"QuorumQueues":    string(transporturlSecret.Data[QuorumQueuesSelector]) == "true",
-		"KeystoneAuthURL": keystoneAuthURL,
-		"ServiceUser":     *instance.Spec.ServiceUser,
-		"ServicePassword": servicePassword,
-		"Region":          keystoneRegion,
+		"TransportURL":              string(transporturlSecret.Data[TransportURLSelector]),
+		"QuorumQueues":              string(transporturlSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]) == "true",
+		"StreamFanout":              string(transporturlSecret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey]) == "true",
+		"StreamFanoutPrefetchCount": internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
+		"KeystoneAuthURL":           keystoneAuthURL,
+		"ServiceUser":               *instance.Spec.ServiceUser,
+		"ServicePassword":           servicePassword,
+		"Region":                    keystoneRegion,
 	}
 
 	if acData != nil {

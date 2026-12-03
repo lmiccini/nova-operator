@@ -44,7 +44,9 @@ import (
 	"github.com/openstack-k8s-operators/lib-common/modules/common/tls"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/util"
 
+	rabbitmqv1 "github.com/openstack-k8s-operators/infra-operator/apis/rabbitmq/v1beta1"
 	cyborgv1beta1 "github.com/openstack-k8s-operators/nova-operator/api/cyborg/v1beta1"
+
 	internalcommon "github.com/openstack-k8s-operators/nova-operator/internal/common"
 	cyborgservice "github.com/openstack-k8s-operators/nova-operator/internal/cyborg"
 	cyborgconductor "github.com/openstack-k8s-operators/nova-operator/internal/cyborg/conductor"
@@ -304,8 +306,13 @@ func (r *CyborgConductorReconciler) generateServiceConfig(
 		"TransportURL":       string(subSecret.Data[TransportURLSelector]),
 	}
 
-	if quorumQueues, ok := subSecret.Data[QuorumQueuesSelector]; ok && string(quorumQueues) == "true" {
+	if quorumQueues, ok := subSecret.Data[rabbitmqv1.TransportURLSecretQuorumQueuesKey]; ok && string(quorumQueues) == "true" {
 		templateParameters["QuorumQueues"] = true
+	}
+
+	if streamFanout, ok := subSecret.Data[rabbitmqv1.TransportURLSecretStreamFanoutKey]; ok && string(streamFanout) == "true" {
+		templateParameters["StreamFanout"] = true
+		templateParameters["StreamFanoutPrefetchCount"] = internalcommon.DefaultRabbitStreamFanoutPrefetchCount
 	}
 
 	if keystoneURL, ok := subSecret.Data["KeystoneAuthURL"]; ok && len(keystoneURL) > 0 {

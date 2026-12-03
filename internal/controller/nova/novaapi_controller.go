@@ -519,7 +519,7 @@ func (r *NovaAPIReconciler) generateConfigs(
 		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
-		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		StreamFanoutPrefetchCountTemplateKey: internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
 	}
 	// create httpd  vhost template parameters
 	httpdVhostConfig := map[string]any{}

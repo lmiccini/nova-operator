@@ -489,7 +489,7 @@ func (r *NovaNoVNCProxyReconciler) generateConfigs(
 		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
-		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		StreamFanoutPrefetchCountTemplateKey: internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
 	}
 	if instance.Spec.TLS.Service.Enabled() {
 		templateParameters["SSLCertificateFile"] = fmt.Sprintf("/etc/pki/tls/certs/%s.crt", novncproxy.ServiceName)

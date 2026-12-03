@@ -93,18 +93,9 @@ const (
 	// top level notification message bus transport URL
 	NotificationTransportURLSelector = "notification_transport_url"
 
-	// QuorumQueuesSelector is the name of key in the TransportURL Secret for
-	// the message bus quorum queues
-	QuorumQueuesSelector = "quorumqueues"
-
 	// QuorumQueuesTemplateKey is the name of key in template parameters for
 	// the message bus quorum queues configuration
 	QuorumQueuesTemplateKey = "quorum_queues"
-
-	// StreamFanoutSelector is the name of key in the TransportURL Secret that
-	// indicates fanout exchanges use stream queues. It is only set for the
-	// QuorumStreams queue type.
-	StreamFanoutSelector = "streamfanout"
 
 	// StreamFanoutTemplateKey is the name of key in the internal Secret and in
 	// the template parameters for the stream fanout configuration
@@ -113,11 +104,6 @@ const (
 	// StreamFanoutPrefetchCountTemplateKey is the name of key in the template
 	// parameters for the rabbit_qos_prefetch_count value
 	StreamFanoutPrefetchCountTemplateKey = "stream_fanout_prefetch_count"
-
-	// DefaultStreamFanoutPrefetchCount is the prefetch count rendered when
-	// stream fanout is enabled. oslo.messaging requires a value greater than
-	// zero when rabbit_stream_fanout is set.
-	DefaultStreamFanoutPrefetchCount = 10
 
 	// RabbitmqUserNameSelector is the name of key in the internal Secret for
 	// the RabbitMQUser CR name for the RPC/messaging bus

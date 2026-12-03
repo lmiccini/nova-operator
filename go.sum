@@ -122,6 +122,8 @@ github.com/kr/text v0.2.0 h1:5Nx0Ya0ZqY2ygV366QzturHI13Jq95ApcVaJBhpS+AY=
 github.com/kr/text v0.2.0/go.mod h1:eLer722TekiGuMkidMxC/pM04lWEeraHUUmBw8l2grE=
 github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0SNc=
 github.com/kylelemons/godebug v1.1.0/go.mod h1:9/0rRGxNHcop5bhtWyNeEfOS8JIWk580+fNqagV/RAw=
+github.com/lmiccini/infra-operator/apis v0.0.0-20261203135027-1ee9f0580437 h1:/jg+sIwrrLMSQ9r25gucjfZU5Pw/n1G5aFQ3khNJliY=
+github.com/lmiccini/infra-operator/apis v0.0.0-20261203135027-1ee9f0580437/go.mod h1:uxJ5Mfhtnf51GMiI8R1tVbTjWNphe9PtEM9l/2w8EZs=
 github.com/maruel/natural v1.1.1 h1:Hja7XhhmvEFhcByqDoHz9QZbkWey+COd9xWfCfn1ioo=
 github.com/maruel/natural v1.1.1/go.mod h1:v+Rfd79xlw1AgVBjbO0BEQmptqb5HvL/k9GRHB7ZKEg=
 github.com/mfridman/tparse v0.18.0 h1:wh6dzOKaIwkUGyKgOntDW4liXSo37qg5AXbIhkMV3vE=
@@ -146,6 +148,8 @@ github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261120164743
 github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261120164743-068ce5bda2dc/go.mod h1:M8Q7CBZUqu6DM3dSRNX4nhp64g0Cw9lMuBMgpnLIcMc=
 github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261120143313-344125315151 h1:TJGE7ZvQ961zcVexdJZBLSZoxLsZa2Q0xBwZTLmEQps=
 github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261120143313-344125315151/go.mod h1:Bs95wrakWtl9bWhWVIuN54hE8+IILqRU0QH+/AjGlDo=
+github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261127133425-40f6cd116a00 h1:uqUYBp6WVfYG/IHlbWWdrlcJAFULjDT1bkst9w2k6IA=
+github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261127133425-40f6cd116a00/go.mod h1:OFYI9aR3bVXdP/CnAO3VP84MnQjYllL12QnW2AAGmhY=
 github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261120143313-344125315151 h1:qfjsJf4Hqutj4bv0vJ8HOHT7ud601ol5wwMbdg+Q+iU=
 github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261120143313-344125315151/go.mod h1:rWA4inl+nKEfKQwunMuWT7g9nT/iE5J2rPQhlfsOvfI=
 github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261113070913-5152d1d626f9 h1:IU4OU1ECIN0XGdHpK3u+Z5sfVGKlYVP5oArTVoilC/4=

@@ -1005,6 +1005,50 @@ var _ = Describe("CyborgAPI controller", func() {
 		})
 	})
 
+	When("CyborgAPI is created with stream fanout enabled", func() {
+		BeforeEach(func() {
+			DeferCleanup(
+				k8sClient.Delete, ctx,
+				th.CreateSecret(apiNames.ConfigSecretName, map[string][]byte{
+					"transport_url":     []byte("rabbit://user:pass@rabbitmq:5672/"),
+					"database_account":  []byte("cyborg"),
+					"database_username": []byte("cyborg_user"),
+					"database_password": []byte("cyborg_pass"),
+					"database_hostname": []byte("openstack.openstack.svc"),
+					"ServiceUser":       []byte("cyborg"),
+					"ServicePassword":   []byte("service-pass"),
+					"KeystoneAuthURL":   []byte("https://keystone-internal.openstack.svc:5000"),
+					"Region":            []byte("regionOne"),
+					"quorumqueues":      []byte("true"),
+					"streamfanout":      []byte("true"),
+				}),
+			)
+
+			DeferCleanup(th.DeleteInstance, CreateCyborgAPICR(
+				apiNames.APIName,
+				cyborgv1beta1.CyborgAPISpec{
+					CyborgAPITemplate: cyborgv1beta1.CyborgAPITemplate{
+						Replicas: ptr.To(int32(1)),
+					},
+					ConfigSecret:   apiNames.ConfigSecretName.Name,
+					ContainerImage: APITestImage,
+					ServiceAccount: APITestSA,
+					APITimeout:     ptr.To(60),
+				},
+			))
+		})
+
+		It("generates config with stream fanout settings", func() {
+			Eventually(func(g Gomega) {
+				configSecret := th.GetSecret(apiNames.ConfigDataName)
+				defaultConf := string(configSecret.Data["00-default.conf"])
+				g.Expect(defaultConf).To(ContainSubstring("rabbit_quorum_queue=true"))
+				g.Expect(defaultConf).To(ContainSubstring("rabbit_stream_fanout=true"))
+				g.Expect(defaultConf).To(ContainSubstring("rabbit_qos_prefetch_count=10"))
+			}, timeout, interval).Should(Succeed())
+		})
+	})
+
 	When("CyborgAPI is created with only a CA bundle (no API certs)", func() {
 		BeforeEach(func() {
 			DeferCleanup(

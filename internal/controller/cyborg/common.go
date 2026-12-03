@@ -36,8 +36,6 @@ const (
 
 	// TransportURLSelector is the key for the transport URL in secrets
 	TransportURLSelector = "transport_url"
-	// QuorumQueuesSelector is the key for quorum queues in TransportURL secrets
-	QuorumQueuesSelector = "quorumqueues"
 	// DatabaseAccount is the key for the database account name
 	DatabaseAccount = "database_account"
 	// DatabaseUsername is the key for the database username

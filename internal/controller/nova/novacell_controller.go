@@ -821,7 +821,7 @@ func (r *NovaCellReconciler) generateComputeConfigs(
 		"notification_transport_url":         string(secret.Data[NotificationTransportURLSelector]),
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
-		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		StreamFanoutPrefetchCountTemplateKey: internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
 	}
 
 	// Application Credential data

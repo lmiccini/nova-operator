@@ -510,7 +510,7 @@ func (r *NovaMetadataReconciler) generateConfigs(
 		"MemcachedTLS":                       memcachedInstance.GetMemcachedTLSSupport(),
 		QuorumQueuesTemplateKey:              parseBool(secret.Data[QuorumQueuesTemplateKey]),
 		StreamFanoutTemplateKey:              parseBool(secret.Data[StreamFanoutTemplateKey]),
-		StreamFanoutPrefetchCountTemplateKey: DefaultStreamFanoutPrefetchCount,
+		StreamFanoutPrefetchCountTemplateKey: internalcommon.DefaultRabbitStreamFanoutPrefetchCount,
 		"TimeOut":                            instance.Spec.APITimeout,
 	}
 
