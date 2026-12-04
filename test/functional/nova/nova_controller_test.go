@@ -256,8 +256,10 @@ var _ = Describe("Nova controller - quorum queues", func() {
 			// Should have standard non-quorum queue settings
 			Expect(configData).To(ContainSubstring("amqp_durable_queues=false"))
 			Expect(configData).To(ContainSubstring("amqp_auto_delete=false"))
+			Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_quorum_queue=true"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_transient_quorum_queue=true"))
+			Expect(configData).ToNot(ContainSubstring("use_queue_manager=true"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_stream_fanout=true"))
 
 			// Verify nova-scheduler configuration
@@ -267,6 +269,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 			Expect(configData).To(ContainSubstring("amqp_durable_queues=false"))
 			Expect(configData).To(ContainSubstring("amqp_auto_delete=false"))
+			Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_quorum_queue=true"))
 
 			// Verify nova-conductor configuration
@@ -276,6 +279,7 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 			Expect(configData).To(ContainSubstring("amqp_durable_queues=false"))
 			Expect(configData).To(ContainSubstring("amqp_auto_delete=false"))
+			Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 			Expect(configData).ToNot(ContainSubstring("rabbit_quorum_queue=true"))
 		})
 	})
@@ -339,6 +343,9 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("use_queue_manager=true"))
+				g.Expect(configData).To(ContainSubstring("lock_path = /var/lib/nova"))
+				g.Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 				g.Expect(configData).To(ContainSubstring("amqp_durable_queues=true"))
 				g.Expect(configData).ToNot(ContainSubstring("amqp_durable_queues=false"))
 				g.Expect(configData).ToNot(ContainSubstring("amqp_auto_delete=false"))
@@ -353,6 +360,9 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("use_queue_manager=true"))
+				g.Expect(configData).To(ContainSubstring("lock_path = /var/lib/nova"))
+				g.Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 				g.Expect(configData).To(ContainSubstring("amqp_durable_queues=true"))
 			}, timeout, interval).Should(Succeed())
 
@@ -364,6 +374,9 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("use_queue_manager=true"))
+				g.Expect(configData).To(ContainSubstring("lock_path = /var/lib/nova"))
+				g.Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 				g.Expect(configData).To(ContainSubstring("amqp_durable_queues=true"))
 			}, timeout, interval).Should(Succeed())
 		})
@@ -421,6 +434,9 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("use_queue_manager=true"))
+				g.Expect(configData).To(ContainSubstring("lock_path = /var/lib/nova"))
+				g.Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 				g.Expect(configData).To(ContainSubstring("rabbit_stream_fanout=true"))
 				g.Expect(configData).To(ContainSubstring(
 					fmt.Sprintf("rabbit_qos_prefetch_count=%d", internalcommon.DefaultRabbitStreamFanoutPrefetchCount)))
@@ -483,6 +499,9 @@ var _ = Describe("Nova controller - quorum queues", func() {
 
 				g.Expect(configData).To(ContainSubstring("rabbit_quorum_queue=true"))
 				g.Expect(configData).To(ContainSubstring("rabbit_transient_quorum_queue=true"))
+				g.Expect(configData).To(ContainSubstring("use_queue_manager=true"))
+				g.Expect(configData).To(ContainSubstring("lock_path = /var/lib/nova"))
+				g.Expect(configData).To(ContainSubstring("kombu_reconnect_splay=2"))
 				g.Expect(configData).To(ContainSubstring("amqp_durable_queues=true"))
 				g.Expect(configData).ToNot(ContainSubstring("amqp_durable_queues=false"))
 			}, timeout, interval).Should(Succeed())
