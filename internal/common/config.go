@@ -29,8 +29,9 @@ import (
 
 // DefaultRabbitStreamFanoutPrefetchCount is the prefetch count rendered when
 // the message bus uses stream fanout. oslo.messaging requires a value greater
-// than zero when rabbit_stream_fanout is set.
-const DefaultRabbitStreamFanoutPrefetchCount = 10
+// than zero when rabbit_stream_fanout is set, and the large-scale RabbitMQ
+// profile recommends 1.
+const DefaultRabbitStreamFanoutPrefetchCount = 1
 
 // GetScriptSecretName returns the name of the Secret used for the
 // db sync scripts

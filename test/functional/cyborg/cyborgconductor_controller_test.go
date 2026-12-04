@@ -16,6 +16,8 @@ limitations under the License.
 package cyborg_test
 
 import (
+	"fmt"
+
 	. "github.com/onsi/ginkgo/v2" //revive:disable:dot-imports
 	. "github.com/onsi/gomega"    //revive:disable:dot-imports
 
@@ -34,6 +36,7 @@ import (
 	"github.com/openstack-k8s-operators/lib-common/modules/common/probes"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/tls"
 	cyborgv1beta1 "github.com/openstack-k8s-operators/nova-operator/api/cyborg/v1beta1"
+	internalcommon "github.com/openstack-k8s-operators/nova-operator/internal/common"
 )
 
 const (
@@ -643,7 +646,8 @@ var _ = Describe("CyborgConductor controller", func() {
 				g.Expect(defaultConf).To(ContainSubstring("[oslo_concurrency]"))
 				g.Expect(defaultConf).To(ContainSubstring("lock_path = /var/lib/cyborg"))
 				g.Expect(defaultConf).To(ContainSubstring("kombu_reconnect_splay=2"))
-				g.Expect(defaultConf).To(ContainSubstring("rabbit_qos_prefetch_count=10"))
+				g.Expect(defaultConf).To(ContainSubstring(
+					fmt.Sprintf("rabbit_qos_prefetch_count=%d", internalcommon.DefaultRabbitStreamFanoutPrefetchCount)))
 			}, timeout, interval).Should(Succeed())
 		})
 	})
